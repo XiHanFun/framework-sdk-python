@@ -423,6 +423,21 @@ def test_cross_field_constraints_follow_the_validate_order() -> None:
             build(kind=Kind.CAPABILITY, bindings=(manifest.Binding("db", "queue"), manifest.Binding("db", "blob"))),
             manifest.MESSAGE_DUPLICATE_BINDINGS,
         ),
+        # 插件声明节点角色排在已有约束之后（ADR-0370）；非插件可以声明
+        (build(kind=Kind.PROVIDER, node_roles=("worker",)), None),
+        (
+            build(
+                kind=Kind.PLUGIN,
+                isolation=Isolation.OUT_OF_PROCESS,
+                bindings=(manifest.Binding("db", "queue"),) * 2,
+                node_roles=("worker",),
+            ),
+            manifest.MESSAGE_DUPLICATE_BINDINGS,
+        ),
+        (
+            build(kind=Kind.PLUGIN, isolation=Isolation.OUT_OF_PROCESS, node_roles=("worker",)),
+            manifest.MESSAGE_NODE_ROLES_NOT_ALLOWED,
+        ),
     ]
     for built, key in cases:
         error = built.validate().error
@@ -435,6 +450,45 @@ def test_cross_field_constraints_follow_the_validate_order() -> None:
         manifest.ERROR_CODE_INVALID_MANIFEST,
         manifest.MESSAGE_ISOLATION_NOT_ALLOWED,
         {"id": "xihan.a.b"},
+    )
+
+
+def test_node_roles_follow_the_role_grammar() -> None:
+    # RFC-0002「节点角色」（ADR-0370）：至少一项、每项小写字母开头且只有小写字母、数字与连字符、不超过 64 个字符、不重复；
+    # 读取与模型两处判定一致，空时不写出
+    def build(roles: tuple[str, ...]) -> Manifest:
+        return Manifest(
+            id="xihan.a.b",
+            version="1.0.0",
+            primitives=1,
+            stability=Stability.STABLE,
+            kind=Kind.PROVIDER,
+            node_roles=roles,
+        )
+
+    longest = "a" * manifest.MAX_NODE_ROLE_LENGTH
+    for roles in [["worker"], ["http", "worker"], ["reporting-2", "a", longest]]:
+        assert read_ok(manifest_json(nodeRoles=roles)).node_roles == tuple(roles)
+        assert build(tuple(roles)).node_roles == tuple(roles)
+        assert all(manifest.is_node_role(role) for role in roles)
+    for role in ["Worker", "2nd", "back_office", "-http", "", "http\n", "work er", longest + "a"]:
+        assert read_error(manifest_json(nodeRoles=["http", role])) == invalid("$.nodeRoles[1]"), repr(role)
+        assert not manifest.is_node_role(role), repr(role)
+        with pytest.raises(FrameworkError) as raised:
+            build(("http", role))
+        assert raised.value.code == ERROR_CODE_INVALID_ARGUMENT, repr(role)
+    # 写了就至少一项，不限角色就不写；重复报第二次出现的位置
+    assert read_error(manifest_json(nodeRoles=[])) == invalid("$.nodeRoles")
+    assert read_error(manifest_json(nodeRoles=["http", "worker", "http"])) == invalid("$.nodeRoles[2]")
+    with pytest.raises(FrameworkError) as duplicated:
+        build(("http", "http"))
+    assert duplicated.value.code == ERROR_CODE_INVALID_ARGUMENT
+    # 模型里空即不限，写出时不写这个成员，读回来仍是空
+    unrestricted = build(())
+    assert '"nodeRoles"' not in manifest.write(unrestricted)
+    assert read_ok(manifest.write(unrestricted)).node_roles == ()
+    assert manifest.write(build(("worker",))).endswith(
+        '  "activation": [\n    "onStartup"\n  ],\n  "nodeRoles": [\n    "worker"\n  ],\n  "permissions": []\n}'
     )
 
 

@@ -39,6 +39,7 @@ SDK_PAIRS = {
     (manifest.ERROR_CODE_INVALID_MANIFEST, manifest.MESSAGE_DUPLICATE_PROVIDES),
     (manifest.ERROR_CODE_INVALID_MANIFEST, manifest.MESSAGE_DUPLICATE_REQUIRES),
     (manifest.ERROR_CODE_INVALID_MANIFEST, manifest.MESSAGE_DUPLICATE_BINDINGS),
+    (manifest.ERROR_CODE_INVALID_MANIFEST, manifest.MESSAGE_NODE_ROLES_NOT_ALLOWED),
 }
 
 MINIMAL = '"id":"xihan.a.b","version":"1.0.0","primitives":"1","stability":"stable"'
@@ -72,6 +73,7 @@ def manifest_errors() -> list[Error]:
         "{" + MINIMAL + ',"kind":"capability","provides":[{"id":"a.b","version":"1"},{"id":"a.b","version":"2"}]}',
         "{" + MINIMAL + ',"kind":"capability","requires":[{"id":"a.b","version":"1"},{"id":"a.b","version":"2"}]}',
         "{" + MINIMAL + ',"kind":"capability","bindings":[{"name":"db","type":"queue"},{"name":"db","type":"blob"}]}',
+        "{" + MINIMAL + ',"kind":"plugin","isolation":"wasm","nodeRoles":["worker"]}',
     ]
     errors = [manifest.read(text).error for text in texts]
     errors.append(manifest.read_file(Path("missing") / manifest.FILE_NAME).error)

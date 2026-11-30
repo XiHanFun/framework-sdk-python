@@ -45,6 +45,7 @@ BUILT_IN_CATALOG: Final = Catalog(
             "primitives.manifest.duplicate_bindings": (
                 "Manifest '{id}' declares the same binding name more than once in 'bindings'."
             ),
+            "primitives.manifest.node_roles_not_allowed": "Plugin manifest '{id}' must not declare 'nodeRoles'.",
         }
     }
 )

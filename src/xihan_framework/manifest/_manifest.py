@@ -32,6 +32,8 @@ SCHEMA_URI: Final = "https://spec.xihanfun.com/manifest/v1.json"
 ON_STARTUP: Final = "onStartup"
 #: 接口版本的上限：32 位有符号整数。
 MAX_INTERFACE_VERSION: Final = 2147483647
+#: 节点角色名的最大长度（RFC-0002「节点角色」，ADR-0370）。
+MAX_NODE_ROLE_LENGTH: Final = 64
 
 #: 清单读取失败（不是 JSON、为空、不合 Schema、跨字段约束不满足、文件不存在）。
 ERROR_CODE_INVALID_MANIFEST: Final = "KERNEL_CAPABILITY_006"
@@ -53,6 +55,8 @@ MESSAGE_DUPLICATE_PROVIDES: Final = "primitives.manifest.duplicate_provides"
 MESSAGE_DUPLICATE_REQUIRES: Final = "primitives.manifest.duplicate_requires"
 #: ``bindings`` 的名字重复（参数 ``id``）。
 MESSAGE_DUPLICATE_BINDINGS: Final = "primitives.manifest.duplicate_bindings"
+#: 插件声明了 ``nodeRoles``（参数 ``id``，ADR-0370）。
+MESSAGE_NODE_ROLES_NOT_ALLOWED: Final = "primitives.manifest.node_roles_not_allowed"
 
 # 文法与 spec/manifest/manifest.schema.json 一致；一律 fullmatch，Python 的 $ 会放过结尾的换行（RFC-0001「文法的匹配」）
 _MANIFEST_ID = re.compile(r"xihan\.[a-z][a-z0-9]*\.[a-z][a-z0-9-]*")
@@ -74,6 +78,7 @@ _BINDING_TYPE = re.compile(r"[a-z]+(?::[a-z]+)?")
 _SECTION = re.compile(r"XiHan:[A-Z][A-Za-z0-9]*(?::[A-Z][A-Za-z0-9]*)*")
 _HEALTH = re.compile(r"[a-z][a-z0-9.-]*")
 _PERMISSION_CODE = re.compile(r"[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+")
+_NODE_ROLE = re.compile(r"[a-z][a-z0-9-]*")
 _UTF8_BOM: Final = b"\xef\xbb\xbf"
 
 
@@ -115,6 +120,11 @@ def is_capability_id(id: str) -> bool:
 def is_interface_version(text: str) -> bool:
     """判断接口版本文本：不带前导零、符号与空白的十进制正整数，不超过 2147483647（conventions/capability-ids.md）。"""
     return _VERSION.fullmatch(text) is not None and int(text) <= MAX_INTERFACE_VERSION
+
+
+def is_node_role(name: str) -> bool:
+    """判断节点角色名：小写字母开头，其余是小写字母、数字与连字符，不超过 64 个字符，按整串匹配（RFC-0002「节点角色」）。"""
+    return len(name) <= MAX_NODE_ROLE_LENGTH and _NODE_ROLE.fullmatch(name) is not None
 
 
 def domain(id: str) -> str | None:
@@ -243,6 +253,9 @@ class Manifest:
     contributes: Contributions = field(default_factory=Contributions)
     activation: tuple[str, ...] = (ON_STARTUP,)
     """激活事件，缺省为 ``onStartup``，至少一项。"""
+    node_roles: tuple[str, ...] = ()
+    """特性需要的节点角色（RFC-0002「节点角色」，ADR-0370）：空即不限（缺省），在每个节点上启动；非空时只在本节点角色
+    与它相交的节点上启动。每一项合 ``is_node_role``、不重复；插件清单不得声明（``validate``）。"""
     permissions: tuple[str, ...] = ()
     entry: str | None = None
 
@@ -256,8 +269,9 @@ class Manifest:
 
         插件没有 ``isolation`` 为 ``primitives.manifest.isolation_required``；非插件写了 ``isolation`` 或 ``permissions``
         为 ``isolation_not_allowed``；``provides`` 的能力 ID 重复为 ``duplicate_provides``；``requires`` 的能力 ID 重复为
-        ``duplicate_requires``；``bindings`` 的名字重复为 ``duplicate_bindings``。错误码是 ``PRIMITIVES_VALIDATION_001``，
-        参数只有 ``id``（清单 ID）；``read`` 把码换成 ``KERNEL_CAPABILITY_006``。
+        ``duplicate_requires``；``bindings`` 的名字重复为 ``duplicate_bindings``；插件写了 ``node_roles`` 为
+        ``node_roles_not_allowed``（ADR-0370）。错误码是 ``PRIMITIVES_VALIDATION_001``，参数只有 ``id``（清单 ID）；
+        ``read`` 把码换成 ``KERNEL_CAPABILITY_006``。
         """
         key: str | None = None
         if self.kind is Kind.PLUGIN and self.isolation is None:
@@ -270,6 +284,9 @@ class Manifest:
             key = MESSAGE_DUPLICATE_REQUIRES
         elif _has_duplicates(binding.name for binding in self.bindings):
             key = MESSAGE_DUPLICATE_BINDINGS
+        elif self.kind is Kind.PLUGIN and self.node_roles:
+            # 插件在哪个节点上加载由插件宿主的配置决定；排在已有约束之后，以前的清单报出的错误不变（ADR-0370）
+            key = MESSAGE_NODE_ROLES_NOT_ALLOWED
         if key is None:
             return success()
         return fail(Error.validation(ERROR_CODE_INVALID_ARGUMENT, key, {"id": self.id}))
@@ -327,7 +344,8 @@ def write(manifest: Manifest) -> str:
 
     两个空格缩进，换行只用 LF，末尾不换行，成员名与值之间是 ``": "``；空数组写 ``[]``。成员顺序固定，``package``、
     ``isolation``、``config``、``config.schema``、``entry`` 没有值时不写，其余总写：``$schema`` 写固定的地址，``role``
-    缺省写 ``provider``，``activation`` 缺省写 ``["onStartup"]``，接口版本写成不带 ``^`` 的十进制文本，枚举写小写名。
+    缺省写 ``provider``，``activation`` 缺省写 ``["onStartup"]``，``nodeRoles`` 排在它之后、空时不写（ADR-0370），接口版本
+    写成不带 ``^`` 的十进制文本，枚举写小写名。
     字符串只转义 ``"``、``\\``、控制字符与孤立的代理项。
     """
     return dumps(_manifest_json(manifest), indent=True)
@@ -389,6 +407,14 @@ def _check_format(manifest: Manifest) -> None:
     for event in manifest.activation:
         if _ACTIVATION.fullmatch(event) is None:
             raise _invalid(f"the activation event '{event}' of '{id}' is not valid")
+    for role in manifest.node_roles:
+        if not isinstance(role, str) or not is_node_role(role):
+            raise _invalid(
+                f"the node role '{role}' of '{id}' must start with a lowercase letter, contain only lowercase letters, "
+                f"digits and hyphens, and be at most {MAX_NODE_ROLE_LENGTH} characters long"
+            )
+    if _has_duplicates(manifest.node_roles):
+        raise _invalid(f"'nodeRoles' of '{id}' lists a node role more than once")
     for permission in manifest.permissions:
         if _PERMISSION.fullmatch(permission) is None:
             raise _invalid(f"the permission '{permission}' of '{id}' is not valid")
@@ -605,6 +631,8 @@ _ROOT: Final = _Object(
             }
         ),
         "activation": _list(_pattern(_ACTIVATION), non_empty=True),
+        # 写了就至少一项、不重复（不限角色就不写），重复报第二次出现的位置（RFC-0002 解析规则 2 第 3 步，ADR-0370）
+        "nodeRoles": _list(_text(is_node_role), non_empty=True, unique=True),
         "permissions": _list(_pattern(_PERMISSION)),
         "entry": _STRING,
     },
@@ -645,6 +673,7 @@ def _manifest(members: Mapping[str, JsonValue]) -> Manifest:
         ),
         contributes=Contributions() if not isinstance(contributes, Mapping) else _contributions(contributes),
         activation=_strings(members, "activation") if "activation" in members else (ON_STARTUP,),
+        node_roles=_strings(members, "nodeRoles"),
         permissions=_strings(members, "permissions"),
         entry=_optional(members, "entry"),
     )
@@ -719,6 +748,8 @@ def _manifest_json(manifest: Manifest) -> dict[str, JsonValue]:
     ]
     members["contributes"] = _contributions_json(manifest.contributes)
     members["activation"] = list(manifest.activation)
+    if manifest.node_roles:
+        members["nodeRoles"] = list(manifest.node_roles)
     members["permissions"] = list(manifest.permissions)
     _put(members, "entry", manifest.entry)
     return members

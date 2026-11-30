@@ -18,6 +18,7 @@
 
 ### 变更
 
+- **新增** 清单的 `Manifest.node_roles`（成员 `nodeRoles`）与 `manifest.is_node_role`、`MAX_NODE_ROLE_LENGTH`：非插件的清单可以声明需要的节点角色，插件清单声明了读取与 `validate` 报 `primitives.manifest.node_roles_not_allowed`（ADR-0370）
 - **修复** 上下文的幂等键有代理项码点时，`Host.invoke` 与 `Host.publish` 在本地以 `plugins.process.failed` 失败、不发请求，不再抛 `UnicodeEncodeError`（ADR-0347）
 - **修复** 插件写给宿主的自由文本错误文案（含内部错误的）有代理项码点时各换成 U+FFFD 写出，不再抛 `UnicodeEncodeError`、整个错误写不出（ADR-0339）
 - **新增** `Host.invoke` 的载荷也收 `str`，发出之前严格编码成 UTF-8，有代理项码点时不发请求、以 `KERNEL_VALIDATION_001` + `kernel.operation.invalid_payload` 失败（ADR-0312）
