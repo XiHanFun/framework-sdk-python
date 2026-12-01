@@ -2,7 +2,7 @@
 
 本页记录 `xihan-framework` 各版本中使用者可感知的变更，每条标注 **新增 / 修复 / 优化 / 调整 / 移除** 类别；仓库自身的 CI、测试与构建脚本不列入。版本号见 `src/xihan_framework/__init__.py`，详细说明见文档站 [Python SDK](https://framework.docs.xihanfun.com/sdks/python) 的「破坏性改动与迁移」。
 
-## 未发布
+## v1.0.0（2026-12-01）
 
 ### 升级须知
 
@@ -18,6 +18,7 @@
 
 ### 变更
 
+- **调整** 首个正式版，钉规范 `v1.0.0`，成熟度由 Experimental 改为 Stable（RFC-0024）
 - **新增** 清单的 `Manifest.node_roles`（成员 `nodeRoles`）与 `manifest.is_node_role`、`MAX_NODE_ROLE_LENGTH`：非插件的清单可以声明需要的节点角色，插件清单声明了读取与 `validate` 报 `primitives.manifest.node_roles_not_allowed`（ADR-0370）
 - **修复** 上下文的幂等键有代理项码点时，`Host.invoke` 与 `Host.publish` 在本地以 `plugins.process.failed` 失败、不发请求，不再抛 `UnicodeEncodeError`（ADR-0347）
 - **修复** 插件写给宿主的自由文本错误文案（含内部错误的）有代理项码点时各换成 U+FFFD 写出，不再抛 `UnicodeEncodeError`、整个错误写不出（ADR-0339）

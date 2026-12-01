@@ -10,7 +10,7 @@ description: 为 Python SDK 准备版本、更新 src/xihan_framework/__init__.p
 - 工作区干净，无 merge/rebase、冲突或 detached HEAD；目标版本由用户给出，不替用户选版本级别或通道。
 - 版本真源是 `src/xihan_framework/__init__.py` 的 `__version__`：hatchling 从这里读（`[tool.hatch.version]`），`primitives.SDK_VERSION` 与握手里的 SDK 版本也取它，`tests/test_package.py` 核对它与分发元数据一致。
 - `__version__` 按 PEP 440 的规范写法（`tests/test_package.py` 要求它等于分发元数据里规范化之后的版本），标签按语义化版本写，与其他 SDK 一致：`v0.1.0` 对 `0.1.0`，`v0.1.0-alpha.N` / `-beta.N` / `-rc.N` 对 `0.1.0aN` / `0.1.0bN` / `0.1.0rcN`；别的预发布后缀写不成 PEP 440 的版本，不能用。
-- PyPI 包名 `xihan-framework`，导入名 `xihan_framework`；PyPI 上最早的 `0.0.1` 是占名用的，不是本仓库发布的版本；目前只有预发布版，README 与文档页的安装命令带 `==<版本>` 占位，首个正式版发布后去掉。
+- PyPI 包名 `xihan-framework`，导入名 `xihan_framework`；PyPI 上最早的 `0.0.1` 是占名用的，不是本仓库发布的版本；首个正式版 `v1.0.0` 已发布，README 与文档页的安装命令不写版本。
 - 标签写成 `v<版本>`，只从 `main` 打；推送 `v*` 标签由 `.github/workflows/release.yml` 发布到 PyPI。
 
 ## 发版核对与工作流
