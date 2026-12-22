@@ -39,7 +39,7 @@ git submodule status
 ## 完成条件
 
 1. 行为与规范和向量一致；新回放的向量文件登记在 `tests/test_vectors.py` 的 `REPLAYED`，认领的档里没回放的列进 `GAPS` 并写理由。
-2. `ruff check`、`ruff format --check`、`mypy`、`pytest` 全部通过。
+2. 受影响的测试文件逐个跑过并通过（绝对禁止全量单测，见 `AGENTS.md`「分开跑，禁止全量」），之后 `ruff check`、`ruff format --check`、`mypy` 通过。
 3. 公开名经子包 `__init__.py` 的 `__all__` 导出，全部模块、类与函数有中文 docstring。
 4. 公开 API 或行为变化同步 README 两份（只限概览）与文档站 `docs/sdks/python.md`（含「破坏性改动与迁移」）。
 5. 一项能力一个提交：`<type>(<scope>): <中文说明>`；规范指针的升级与它带来的实现在同一提交。

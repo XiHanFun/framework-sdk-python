@@ -19,7 +19,7 @@ description: 为 Python SDK 准备、审查或创建 Pull Request 时使用，�
 - **关联 Issue**：`Closes #<编号>`，没有就写「无」。
 - **变更说明**：使用者可感知的结果，跟随规范的改动写 RFC 或 ADR 编号。
 - **影响范围**：涉及的模块（`primitives`、`manifest`、`invocation`、`pipeline`、`operation`、`plugin`）与是否升了规范指针，不堆文件名。
-- **自测**：只写实际执行过的命令（`ruff check`、`ruff format --check`、`mypy`、`pytest`、生成代码核对、`python -m build`）与平台。
+- **自测**：只写实际执行过的命令（跑了哪些测试文件、`ruff check`、`ruff format --check`、`mypy`、生成代码核对、`python -m build`；不为 PR 跑全量）与平台。
 - **破坏性变更**：公开 API、线上编码、默认行为或依赖的变化与迁移方式；没有就写「无」。
 
 标题使用 Conventional Commit 形态。

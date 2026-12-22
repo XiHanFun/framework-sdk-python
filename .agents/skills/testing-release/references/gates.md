@@ -14,7 +14,7 @@
 | 生成的协议代码与 `.proto` 一致（只在 Linux） | `python scripts/generate_protocol.py`，`git diff --exit-code -- src/xihan_framework/plugin/v1`，且 `git status --porcelain` 在该目录下为空 | 重新生成并提交生成物，不手改 |
 | 格式与静态检查 | `ruff check`，`ruff format --check` | 修代码或 `ruff format`；不改规则集 |
 | 类型检查 | `mypy` | strict；补类型，不加无规则码的 `# type: ignore` |
-| 测试 | `pytest` | 见下 |
+| 测试（全部测试只在 CI 跑） | `pytest` | 本机用 `pytest tests/<失败的文件>` 只跑失败的定位；配置见下 |
 
 ### 分发包（ubuntu-latest，Python 3.13）
 

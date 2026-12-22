@@ -1,6 +1,7 @@
-"""测试的共用工具：读取 spec/ 子模块里的一致性向量。"""
+"""测试的共用工具：本机一次只跑一个测试文件的限制，以及读取 spec/ 子模块里的一致性向量。"""
 
 import json
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -8,6 +9,20 @@ from typing import Any
 import pytest
 
 SPEC = Path(__file__).resolve().parent.parent / "spec"
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """本机只放行点名了一个测试文件的运行：没写文件、写了目录或几个文件都拒绝，一个用例也不跑。
+
+    认 ``GITHUB_ACTIONS`` 而不是 ``CI``：本机为了关掉交互也常设 ``CI=true``，不能因此放开全量。
+    """
+    if os.environ.get("GITHUB_ACTIONS") == "true" or config.option.collectonly:
+        return
+    files = {config.invocation_params.dir / arg.split("::")[0] for arg in config.args}
+    if len(files) != 1 or not all(file.is_file() for file in files):
+        raise pytest.UsageError(
+            "Tests run one file at a time: use 'pytest tests/test_<module>.py'; the full suite only runs in CI."
+        )
 
 
 def _load_vector(group: str, name: str) -> Any:

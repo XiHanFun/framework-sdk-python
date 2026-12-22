@@ -19,14 +19,17 @@ python -m pip install -e ".[plugin]" --group dev
 
 ## 标准验证
 
+先跑受影响的测试，结果出来并通过后再跑后面的门禁：
+
 ```bash
+pytest tests/test_<模块>.py          # 受影响的测试文件，一次一个
 python scripts/generate_protocol.py
 git diff --exit-code -- src/xihan_framework/plugin/v1
-ruff check && ruff format --check && mypy && pytest
+ruff check && ruff format --check && mypy
 python -m build
 ```
 
-- 先跑受影响的测试文件（`pytest tests/test_<模块>.py`），再跑全部。
+- 只跑受影响的测试文件，跑完一个再跑下一个；绝对禁止全量单测，全部测试只由 CI 跑（不带文件的 `pytest` 只有在 GitHub Actions 里才跑得起来，见 `AGENTS.md`「分开跑，禁止全量」）。
 - 测试读取 `spec/conformance/vectors/`，子模块没有检出时失败而不是跳过。
 - 黑盒一致性测试需要 Go（版本见 `spec/conformance/go.mod`）；没有 Go 时失败，确实要跳过时设 `XIHAN_CONFORMANCE_REQUIRED=0`，并在结果里说明。
 - Windows 上发 SIGTERM 的用例跳过，属于预期；Linux 上的 CI 会跑它。

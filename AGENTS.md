@@ -75,8 +75,8 @@ framework-sdk-python 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec
 | 静态检查 | `ruff check` |
 | 格式检查 | `ruff format --check` |
 | 类型检查 | `mypy` |
-| 测试 | `pytest` |
-| 全部门禁 | `ruff check && ruff format --check && mypy && pytest` |
+| 测试（一次一个测试文件，没有全量入口） | `pytest tests/test_<模块>.py`（`-k <用例名>` 只跑几个用例） |
+| 全部门禁（受影响的测试通过后再跑；全部测试只由 CI 跑） | `ruff check && ruff format --check && mypy` |
 | 黑盒运行器 | `cd spec/conformance && go run ./cmd/xihan-conformance plugin --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"hi"}' --config '{"greeting":"hello"}'` |
 | 构建分发包 | `python -m build`（需要 `build`：`python -m pip install build`） |
 | 发版核对 | `bash scripts/release-check.sh vX.Y.Z main`（打标签之前跑，联网取 `origin/main` 与规范的远端标签） |
@@ -114,6 +114,18 @@ framework-sdk-python 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec
 
 ## 测试
 
+### 分开跑，禁止全量
+
+本机跑测试必须分开，一次只跑一个测试文件，跑完一个再跑下一个；绝对禁止全量单测，它会占满开发机。
+
+- 用 `pytest tests/test_<模块>.py`。不写文件、写目录或写几个文件，`tests/conftest.py` 直接拒绝；不改它的限制，不手工设 `GITHUB_ACTIONS` 去绕开。
+- 不用别的写法凑出全量：不写循环把所有测试文件依次跑完，不同时开几个测试命令。
+- 只跑改动影响到的：先跑被改模块的 `tests/test_<模块>.py`，动了 `primitives` 或公开面再逐个跑依赖它的模块；动了向量、规范指针跑 `test_vectors.py`，动了插件运行时跑 `test_plugin_*.py` 里相关的几份。没跑的如实写明。
+- 先测试，后门禁：等受影响的测试跑完、结果出来并通过，再跑 `ruff check`、`ruff format --check` 与 `mypy`；测试运行时不同时跑它们，测试红了先修。
+- 中途停掉测试后，确认它起的子进程也退出了。全部测试都过一遍只由 CI 做。
+
+### 写法
+
 - 改哪个模块，就在对应的 `tests/test_<模块>.py` 添加或更新测试；插件运行时的测试分在 `test_plugin_protocol.py`（协议向量）、`test_plugin_runtime.py`（测试扮演宿主与假的 `Host` 服务）、`test_plugin_process.py`（子进程里的退出码与收尾时限）与 `test_plugin_conformance.py`（黑盒运行器）。
 - 向量经 `vector` fixture 回放；新回放的向量文件加进 `tests/test_vectors.py` 的 `REPLAYED`。
 - 插件运行时用黑盒运行器在 Windows 与 Linux 上跑全部用例（CI 的矩阵两种系统都有）；没有 Go 时一致性测试失败，只有确实要跳过时才设 `XIHAN_CONFORMANCE_REQUIRED=0`，CI 不设。Windows 没有 SIGTERM，相应用例在 Windows 上跳过。
@@ -149,11 +161,12 @@ framework-sdk-python 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec
 - 提交信息只写一行标题，不写正文。说明一句话讲这次改动的结果，不超过 40 个字（汉字、字母、数字、标点各算一个，末尾的 `（ADR-NNNN）` 不计）；不再用「：」「；」往下展开，不罗列文件、成员、取值与改前改后，不写测试数量与门禁结果，这些细节写进 文档页、ADR 或 PR 描述。细则见 `commit-msg` 技能。
 - 保留用户已有和无关改动；不要 reset、checkout 或清理它们，只暂存自己的文件。
 - 每项能力或独立修复单独提交；实现、测试、README 与规范指针属于同一闭环时放在同一提交。
-- 提交前检查 `git diff --check` 和相关门禁。
+- 提交前检查 `git diff --check` 和受影响的测试（逐个文件跑，不跑全量），通过后再跑相关门禁。
 - 不推送、不发布、不创建远程 PR，除非用户明确要求。
 
 ## 禁止事项
 
+- 不在本机跑全量单测，也不绕开测试入口的限制。
 - 不自行发明规范没写到的行为，不为凑结果偏离规范或 .NET 参考实现。
 - 不手改生成的协议代码（`src/xihan_framework/plugin/v1/`），改 `.proto` 走规范仓库，再重新生成。
 - 不在核心五块引入运行时依赖，不添加静默兜底、无限重试或无界集合。
