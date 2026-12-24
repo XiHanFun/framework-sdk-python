@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "xihan-framework"
 dynamic = ["version"]
-description = "XiHan Framework SDK for Python: primitives, manifest, invocation context, pipeline, operations and the out-of-process plugin runtime."
+description = "The Python SDK for XiHan Framework: write out-of-process plugins in Python and plug them into a .NET host. Includes primitives, manifests, invocation context, the 11-stage pipeline, operation contracts and the plugin runtime on grpc.aio. Shares the .NET implementation's conformance vectors."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

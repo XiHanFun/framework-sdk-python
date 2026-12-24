@@ -2,7 +2,7 @@
 
 <h1>XiHan Framework SDK for Python</h1>
 
-<h3>与 .NET 宿主相同的原语、清单与管道，由同一套一致性向量验证</h3>
+<h3>用 Python 开发进程外插件，接入 .NET 宿主运行</h3>
 
 <p>
   <a href="https://github.com/XiHanFun/framework-sdk-python/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/XiHanFun/framework-sdk-python/ci.yml?branch=main&style=flat-square&label=CI" /></a>
@@ -22,7 +22,7 @@
 
 </div>
 
-[XiHan Spec](https://github.com/XiHanFun/framework-spec) 的 Python 实现：原语层、清单、调用上下文、管道、操作契约与进程外插件运行时。语义与线上编码以规范为准，行为与 .NET 参考实现（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）一致（结果取决于平台内部的地方由 ADR-0236 写死在规范里）；规范以 submodule 放在 `spec/`，一致性由规范仓库的向量与黑盒运行器验证：向量在测试里回放，插件运行时由黑盒运行器当作宿主跑示例插件。
+XiHan 框架的 Python SDK，按 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 实现。包含基础构件、清单、调用上下文、11 段执行管道、操作契约和插件运行时，插件运行时基于 grpc.aio。语义与线上编码以规范为准，行为与 .NET 参考实现（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）一致，结果取决于平台内部的地方由 ADR-0236 写死在规范里。与 .NET 版共用同一套符合性向量，保证行为一致；规范以 submodule 放在 `spec/`，向量在测试里回放，插件运行时由黑盒运行器当作宿主跑示例插件。
 
 ## 模块
 
