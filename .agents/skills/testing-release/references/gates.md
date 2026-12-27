@@ -9,7 +9,7 @@
 | 步骤 | 命令 | 失败时 |
 | --- | --- | --- |
 | 检出含规范子模块 | `actions/checkout`，`submodules: true` | 子模块指针要指向 framework-spec 已推送的提交 |
-| 安装 Go | 版本取 `spec/conformance/go.mod` | 与锁定的规范一致，不另指定 |
+| 安装 .NET SDK，还原 `xihan` 命令 | `dotnet tool restore` | 命令的版本钉在 `.config/dotnet-tools.json`，核对它在 NuGet 上 |
 | 安装 | `python -m pip install --upgrade pip`，`python -m pip install -e ".[plugin]" --group dev` | `--group` 需要 pip 25.1 以上 |
 | 生成的协议代码与 `.proto` 一致（只在 Linux） | `python scripts/generate_protocol.py`，`git diff --exit-code -- src/xihan_framework/plugin/v1`，且 `git status --porcelain` 在该目录下为空 | 重新生成并提交生成物，不手改 |
 | 格式与静态检查 | `ruff check`，`ruff format --check` | 修代码或 `ruff format`；不改规则集 |
@@ -62,4 +62,4 @@ python -m zipfile -l dist/*.whl | grep -E 'py.typed|plugin_pb2_grpc.pyi|Localiza
 
 ## 黑盒一致性
 
-`tests/test_plugin_conformance.py` 用 `go run` 运行子模块里的运行器跑示例插件 echo 的全部用例；没有 Go 时失败并给出原因，`XIHAN_CONFORMANCE_REQUIRED=0` 才跳过，CI 不设这个变量。用例表 `CASES` 与 `spec/conformance/README.md` 的运行器用例一致。
+`tests/test_plugin_conformance.py` 用 `xihan plugin verify` 跑示例插件 echo 的全部用例；没有 .NET 时失败并给出原因，`XIHAN_CONFORMANCE_REQUIRED=0` 才跳过，CI 不设这个变量。用例表 `CASES` 与 `spec/conformance/README.md` 的用例表一致。

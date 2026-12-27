@@ -1,7 +1,7 @@
-"""黑盒一致性：把示例插件 echo 放进临时目录，用规范仓库的运行器跑全部用例（``spec/plugin/invocation.md`` §7）。
+"""黑盒一致性：把示例插件 echo 放进临时目录，用 ``xihan plugin verify`` 跑全部用例（``spec/plugin/invocation.md`` §7）。
 
-运行器在子模块的 ``spec/conformance`` 里以 ``go run`` 运行，版本与锁定的规范一致；没有 Go 时失败并给出原因，确实要跳过时
-设置 ``XIHAN_CONFORMANCE_REQUIRED=0``。
+命令是 NuGet 上的 .NET 工具，版本钉在 ``.config/dotnet-tools.json``，先执行一次 ``dotnet tool restore``；没有 .NET 时失败并给出原因，
+确实要跳过时设置 ``XIHAN_CONFORMANCE_REQUIRED=0``。
 宿主只继承 handshake.md §1 列出的环境变量，所以启动脚本里写解释器与插件脚本的绝对路径，不依赖 ``VIRTUAL_ENV``。
 """
 
@@ -18,8 +18,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = ROOT / "examples" / "echo"
-RUNNER = ROOT / "spec" / "conformance"
-#: 黑盒运行器的全部用例（spec/conformance/README.md）。
+#: 黑盒核对的全部用例（spec/conformance/README.md）。
 CASES = {
     "handshake",
     "refusal",
@@ -56,13 +55,16 @@ def write_launcher(directory: Path) -> str:
 
 
 def test_the_echo_plugin_passes_every_black_box_case(tmp_path: Path) -> None:
-    go = shutil.which("go")
-    if go is None:
-        reason = "Go is not installed: the black-box runner of the spec (spec/conformance) is a Go program."
-        # 默认没有 Go 即失败，免得一致性测试悄悄不跑；只有显式设 XIHAN_CONFORMANCE_REQUIRED=0 才跳过
+    dotnet = shutil.which("dotnet")
+    if dotnet is None:
+        reason = "dotnet is not on PATH: 'xihan plugin verify' is a .NET tool."
+        # 默认没有 .NET 即失败，免得一致性测试悄悄不跑；只有显式设 XIHAN_CONFORMANCE_REQUIRED=0 才跳过
         if os.environ.get("XIHAN_CONFORMANCE_REQUIRED") == "0":
             pytest.skip(reason)
-        pytest.fail(f"{reason} Install Go, or set XIHAN_CONFORMANCE_REQUIRED=0 to skip this test.")
+        pytest.fail(
+            f"{reason} Install the .NET SDK and run 'dotnet tool restore', "
+            "or set XIHAN_CONFORMANCE_REQUIRED=0 to skip this test."
+        )
     directory = tmp_path / "echo"
     shutil.copytree(EXAMPLE, directory, ignore=shutil.ignore_patterns("__pycache__"))
     manifest_path = directory / "xihan.manifest.json"
@@ -72,10 +74,12 @@ def test_the_echo_plugin_passes_every_black_box_case(tmp_path: Path) -> None:
     manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
     command = [
-        go,
+        dotnet,
+        "tool",
         "run",
-        "./cmd/xihan-conformance",
+        "xihan",
         "plugin",
+        "verify",
         "--dir",
         str(directory),
         "--json",
@@ -92,12 +96,13 @@ def test_the_echo_plugin_passes_every_black_box_case(tmp_path: Path) -> None:
     ]
     completed = subprocess.run(
         command,
-        cwd=RUNNER,
+        cwd=ROOT,
         capture_output=True,
         text=True,
         encoding="utf-8",
         timeout=900,
-        env=os.environ.copy(),
+        # 第一次运行 dotnet 会在 stdout 上打欢迎语，混进 JSON
+        env={**os.environ, "DOTNET_NOLOGO": "1"},
         check=False,
     )
     # 退出码 0 为全部通过，1 为有用例失败（结果里有原因），2 为参数或目录错误

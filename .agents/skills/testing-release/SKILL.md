@@ -31,7 +31,7 @@ python -m build
 
 - 只跑受影响的测试文件，跑完一个再跑下一个；绝对禁止全量单测，全部测试只由 CI 跑（不带文件的 `pytest` 只有在 GitHub Actions 里才跑得起来，见 `AGENTS.md`「分开跑，禁止全量」）。
 - 测试读取 `spec/conformance/vectors/`，子模块没有检出时失败而不是跳过。
-- 黑盒一致性测试需要 Go（版本见 `spec/conformance/go.mod`）；没有 Go 时失败，确实要跳过时设 `XIHAN_CONFORMANCE_REQUIRED=0`，并在结果里说明。
+- 黑盒一致性测试需要 .NET SDK 并先 `dotnet tool restore`；没有 .NET 时失败，确实要跳过时设 `XIHAN_CONFORMANCE_REQUIRED=0`，并在结果里说明。
 - Windows 上发 SIGTERM 的用例跳过，属于预期；Linux 上的 CI 会跑它。
 - 不删除断言、不放宽 ruff / mypy / pytest 配置或 CI 门禁来制造通过。
 

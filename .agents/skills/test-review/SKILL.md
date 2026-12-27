@@ -17,7 +17,7 @@ description: 审查 Python SDK 的测试是否有效、重复、过度 mock、�
 - 能由向量表达的规则应当回放向量（经 `vector` fixture），不在测试里另抄一份期望值；回放的文件登记在 `tests/test_vectors.py` 的 `REPLAYED`。
 - 插件运行时测试经真实的 gRPC 连接与假的 `Host` 服务验证可观察行为，不 mock 运行时内部；进程入口的退出码与收尾时限用子进程验证。
 - 平台相关的跳过（如 Windows 没有 SIGTERM）要写明原因，且另一平台的 CI 会跑到。
-- 黑盒一致性测试没有 Go 时失败，不能改成默认跳过。
+- 黑盒一致性测试没有 .NET 时失败，不能改成默认跳过。
 - `filterwarnings = ["error"]`、`--strict-markers` 与 `xfail_strict` 不放宽。
 
 输出按风险排序并附文件和行号。除非用户要求运行，否则先静态审查；要运行时只跑被审查的那一处，一次一个，绝对禁止全量单测（见 `AGENTS.md`「分开跑，禁止全量」）；不得通过删除测试或放宽门禁解决生产缺陷。

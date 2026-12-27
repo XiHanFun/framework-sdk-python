@@ -1,7 +1,7 @@
 name: CI
 
 # Python SDK 的门禁：生成的协议代码与 .proto 一致、格式与静态检查、strict 类型检查、全部测试（读取 spec/ 子模块里的
-# 一致性向量，并用规范仓库的黑盒运行器跑示例插件 echo），以及分发包的内容。
+# 一致性向量，并用 xihan plugin verify 核对示例插件 echo），以及分发包的内容。
 on:
   push:
     branches: [main, dev]
@@ -39,12 +39,14 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
 
-      - name: 安装 Go（黑盒运行器）
-        # 版本取规范子模块里运行器的 go.mod，与锁定的规范一致
-        uses: actions/setup-go@v6
+      - name: 安装 .NET SDK
+        uses: actions/setup-dotnet@v5
         with:
-          go-version-file: spec/conformance/go.mod
-          cache-dependency-path: spec/conformance/go.sum
+          dotnet-version: 10.0.x
+
+      # 黑盒核对用的命令 xihan plugin verify 是 NuGet 上的 .NET 工具，版本钉在 .config/dotnet-tools.json；没有它时一致性测试失败
+      - name: 还原 xihan 命令
+        run: dotnet tool restore
 
       - name: 安装包（含插件运行时的可选依赖）与开发依赖
         # --group 需要 pip 25.1 以上

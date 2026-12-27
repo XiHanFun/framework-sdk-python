@@ -22,7 +22,7 @@
 
 </div>
 
-XiHan 框架的 Python SDK，按 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 实现。包含基础构件、清单、调用上下文、11 段执行管道、操作契约和插件运行时，插件运行时基于 grpc.aio。语义与线上编码以规范为准，行为与 .NET 参考实现（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）一致，结果取决于平台内部的地方由 ADR-0236 写死在规范里。与 .NET 版共用同一套符合性向量，保证行为一致；规范以 submodule 放在 `spec/`，向量在测试里回放，插件运行时由黑盒运行器当作宿主跑示例插件。
+XiHan 框架的 Python SDK，按 [XiHan Spec](https://github.com/XiHanFun/framework-spec) 实现。包含基础构件、清单、调用上下文、11 段执行管道、操作契约和插件运行时，插件运行时基于 grpc.aio。语义与线上编码以规范为准，行为与 .NET 参考实现（[XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework)）一致，结果取决于平台内部的地方由 ADR-0236 写死在规范里。与 .NET 版共用同一套符合性向量，保证行为一致；规范以 submodule 放在 `spec/`，向量在测试里回放，插件运行时由黑盒核对 `xihan plugin verify` 当作宿主跑示例插件。
 
 ## 模块
 
@@ -111,7 +111,7 @@ asyncio.run(main())
 
 ## 状态
 
-核心五块与插件运行时可用，示例插件 `examples/echo` 通过规范黑盒运行器的全部用例。一致性（RFC-0024）：钉的规范版本是 `spec/` 子模块指向的提交，认领的档是 `core` 与 `plugin`，没有缺口。成熟度是 Stable：发布版钉在规范正式版标签上；细节见 [Python SDK 文档页](https://framework.docs.xihanfun.com/sdks/python)。
+核心五块与插件运行时可用，示例插件 `examples/echo` 通过黑盒核对 `xihan plugin verify` 的全部用例。一致性（RFC-0024）：钉的规范版本是 `spec/` 子模块指向的提交，认领的档是 `core` 与 `plugin`，没有缺口。成熟度是 Stable：发布版钉在规范正式版标签上；细节见 [Python SDK 文档页](https://framework.docs.xihanfun.com/sdks/python)。
 
 ## 生态
 

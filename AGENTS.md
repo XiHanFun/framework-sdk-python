@@ -19,11 +19,11 @@ framework-sdk-python 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec
 | mypy | strict，开发依赖组（含 types-grpcio、types-protobuf 存根） | 类型检查 `src`、`tests`、`examples`、`scripts` |
 | grpcio-tools、mypy-protobuf | 开发依赖组里锁定版本 | 从 `spec/plugin/plugin.proto` 生成协议代码与类型存根 |
 | pip | 25.1 及以上（`--group` 需要） | 安装开发依赖 |
-| Go | 版本见 `spec/conformance/go.mod` | 运行规范仓库的黑盒运行器 |
+| .NET SDK | 10.0 以上 | 运行黑盒核对的命令 `xihan plugin verify`（NuGet 上的 .NET 工具 `XiHan.Framework.Cli`，版本钉在 `.config/dotnet-tools.json`） |
 
 ## 开始前必须做
 
-1. 按任务读取对应技能：原语、清单、调用上下文、管道与操作契约读取 `.agents/skills/sdk-development/SKILL.md`；进程外插件运行时、协议代码与黑盒运行器读取 `.agents/skills/plugin-runtime/SKILL.md`；门禁、向量覆盖与打包验证读取 `.agents/skills/testing-release/SKILL.md`；版本与发布读取 `.agents/skills/version-release/SKILL.md`；整理破坏性改动与迁移读取 `.agents/skills/changelog-collect/SKILL.md`；生成提交信息读取 `.agents/skills/commit-msg/SKILL.md`；准备或创建 PR 读取 `.agents/skills/create-pr/SKILL.md`；调查与回复 Issue 读取 `.agents/skills/issue-reply/SKILL.md`；审查测试读取 `.agents/skills/test-review/SKILL.md`。
+1. 按任务读取对应技能：原语、清单、调用上下文、管道与操作契约读取 `.agents/skills/sdk-development/SKILL.md`；进程外插件运行时、协议代码与黑盒核对读取 `.agents/skills/plugin-runtime/SKILL.md`；门禁、向量覆盖与打包验证读取 `.agents/skills/testing-release/SKILL.md`；版本与发布读取 `.agents/skills/version-release/SKILL.md`；整理破坏性改动与迁移读取 `.agents/skills/changelog-collect/SKILL.md`；生成提交信息读取 `.agents/skills/commit-msg/SKILL.md`；准备或创建 PR 读取 `.agents/skills/create-pr/SKILL.md`；调查与回复 Issue 读取 `.agents/skills/issue-reply/SKILL.md`；审查测试读取 `.agents/skills/test-review/SKILL.md`。
 2. 同时涉及多个职责时加载对应多个技能，不要一次读取无关资料。
 3. 检查当前分支、`git status` 和最近提交；保留用户已有改动。用 `git submodule status` 确认 `spec/` 已检出。
 4. 读相关规范章节：`spec/rfcs/` 里对应的 RFC（0001 原语、0002 清单、0003 调用上下文、0004 管道阶段、0010 本地化、0011 操作、0017 插件协议、0024 版本与一致性档）；插件运行时另读 `spec/plugin/handshake.md`、`lifecycle.md`、`invocation.md` 与 `plugin.proto`；错误码、Baggage 键、能力 ID 与术语在 `spec/conventions/`，向量在 `spec/conformance/vectors/`。只读与任务相关的部分。
@@ -42,7 +42,8 @@ framework-sdk-python 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec
 ├─ .github/workflows/release.yml          # 发布：推送 v* 标签触发，核对后发布到 PyPI
 ├─ pyproject.toml                         # 包元数据、extra plugin、开发依赖组、ruff / mypy / pytest 配置
 ├─ README.md / README_cn.md               # 概览，两份同步；README.md 也是 PyPI 上的项目说明
-├─ spec/                                  # 规范（XiHanFun/framework-spec 的 submodule）：RFC、术语、插件协议、一致性向量与黑盒运行器
+├─ spec/                                  # 规范（XiHanFun/framework-spec 的 submodule）：RFC、术语、插件协议与一致性向量
+├─ .config/dotnet-tools.json              # 黑盒核对用的 .NET 工具与版本
 ├─ src/xihan_framework/
 │  ├─ __init__.py                         # __version__（版本真源）与 SPEC_VERSION
 │  ├─ _json.py / _codec.py / _whitespace.py  # 内部共用：JSON 文本检查与值模型、编解码、空白表
@@ -55,7 +56,7 @@ framework-sdk-python 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec
 │     ├─ Localization/                    # 运行时消息目录，10 种区域
 │     └─ v1/                              # 由 spec/plugin/plugin.proto 生成的协议代码与类型存根，提交进仓库
 ├─ tests/                                 # pytest：单元、向量回放、插件运行时、进程入口与黑盒一致性
-├─ examples/echo/                         # 示例插件，也是黑盒运行器的被测插件
+├─ examples/echo/                         # 示例插件，也是黑盒核对的被测插件
 └─ scripts/
    ├─ generate_protocol.py                # 重新生成协议代码
    └─ release-check.sh                    # 发版核对：打标签之前与 release.yml 的 guard 都跑它
@@ -77,7 +78,7 @@ framework-sdk-python 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec
 | 类型检查 | `mypy` |
 | 测试（一次一个测试文件，没有全量入口） | `pytest tests/test_<模块>.py`（`-k <用例名>` 只跑几个用例） |
 | 全部门禁（受影响的测试通过后再跑；全部测试只由 CI 跑） | `ruff check && ruff format --check && mypy` |
-| 黑盒运行器 | `cd spec/conformance && go run ./cmd/xihan-conformance plugin --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"hi"}' --config '{"greeting":"hello"}'` |
+| 黑盒核对 | 先 `dotnet tool restore`，再 `dotnet tool run xihan plugin verify --dir <插件目录> --exclude echoes.crash --sample 'echoes.create={"text":"hi"}' --config '{"greeting":"hello"}'`；选项见 [xihan 命令](https://framework.docs.xihanfun.com/packages/cli) |
 | 构建分发包 | `python -m build`（需要 `build`：`python -m pip install build`） |
 | 发版核对 | `bash scripts/release-check.sh vX.Y.Z main`（打标签之前跑，联网取 `origin/main` 与规范的远端标签） |
 
@@ -89,7 +90,7 @@ framework-sdk-python 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec
 - .NET（XiHan.Framework）是参考实现，行为与它一致；结果取决于平台内部的地方（数字写法、格式说明符、区域符号等）以规范写死的为准，不用 Python 内建行为凑。
 - 向量回放：测试经 `tests/conftest.py` 的 `vector` fixture 直接读取 `spec/conformance/vectors/`，不复制向量文件；子模块没有检出时测试失败而不是跳过。
 - 一致性档（RFC-0024）：`tests/test_vectors.py` 读档表 `spec/conformance/profiles.json`，认领的档写在 `CLAIMED_PROFILES`（`core`、`plugin`）；认领的档要求的每个向量要么列在 `REPLAYED` 里由测试回放，要么列在 `GAPS` 里写明理由。规范在认领的档里新增向量时这个测试失败，直到回放它或列为缺口。
-- 黑盒运行器：`tests/test_plugin_conformance.py` 用子模块里的运行器跑示例插件 echo 的全部用例。
+- 黑盒核对：`tests/test_plugin_conformance.py` 用 `xihan plugin verify` 跑示例插件 echo 的全部用例。
 - 规范没写到的行为不自行发明：停下来报告差异（现状、.NET 的做法、各候选的后果），提出规范文字，在 framework-spec 提交。
 - 公开契约的变化顺序：framework-spec 的 RFC → XiHan.Framework 的 ADR（`plans/adr`）→ 各 SDK。
 - 升规范指针：
@@ -126,9 +127,9 @@ framework-sdk-python 是 [XiHan Spec](https://github.com/XiHanFun/framework-spec
 
 ### 写法
 
-- 改哪个模块，就在对应的 `tests/test_<模块>.py` 添加或更新测试；插件运行时的测试分在 `test_plugin_protocol.py`（协议向量）、`test_plugin_runtime.py`（测试扮演宿主与假的 `Host` 服务）、`test_plugin_process.py`（子进程里的退出码与收尾时限）与 `test_plugin_conformance.py`（黑盒运行器）。
+- 改哪个模块，就在对应的 `tests/test_<模块>.py` 添加或更新测试；插件运行时的测试分在 `test_plugin_protocol.py`（协议向量）、`test_plugin_runtime.py`（测试扮演宿主与假的 `Host` 服务）、`test_plugin_process.py`（子进程里的退出码与收尾时限）与 `test_plugin_conformance.py`（黑盒核对）。
 - 向量经 `vector` fixture 回放；新回放的向量文件加进 `tests/test_vectors.py` 的 `REPLAYED`。
-- 插件运行时用黑盒运行器在 Windows 与 Linux 上跑全部用例（CI 的矩阵两种系统都有）；没有 Go 时一致性测试失败，只有确实要跳过时才设 `XIHAN_CONFORMANCE_REQUIRED=0`，CI 不设。Windows 没有 SIGTERM，相应用例在 Windows 上跳过。
+- 插件运行时的黑盒核对在 Windows 与 Linux 上跑全部用例（CI 的矩阵两种系统都有）；没有 .NET 时一致性测试失败，只有确实要跳过时才设 `XIHAN_CONFORMANCE_REQUIRED=0`，CI 不设。Windows 没有 SIGTERM，相应用例在 Windows 上跳过。
 - pytest 配置为警告即错误（`filterwarnings = ["error"]`）、`--strict-markers`、`xfail_strict`，不放宽。
 - 修复缺陷先写能复现问题的测试，再改实现。
 - 不删除测试、不放宽门禁来通过 CI。

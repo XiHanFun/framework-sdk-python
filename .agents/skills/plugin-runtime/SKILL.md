@@ -1,11 +1,11 @@
 ---
 name: xihan-sdk-python-plugin-runtime
-description: 实现、修复或对齐 Python SDK 的进程外插件运行时（xihan.plugin.v1，grpc.aio）时使用，适用于握手、生命周期、调用与投递、宿主回调、协议代码生成和黑盒运行器；原语与操作契约本身用 sdk-development，发版用 version-release。
+description: 实现、修复或对齐 Python SDK 的进程外插件运行时（xihan.plugin.v1，grpc.aio）时使用，适用于握手、生命周期、调用与投递、宿主回调、协议代码生成和黑盒核对；原语与操作契约本身用 sdk-development，发版用 version-release。
 ---
 
 # Python SDK 插件运行时
 
-黑盒运行器、平台差异与测试分工的细节读 `references/runtime.md`。
+黑盒核对、平台差异与测试分工的细节读 `references/runtime.md`。
 
 ## 规范与实现
 
@@ -39,5 +39,5 @@ grpcio 与 protobuf 只在 extra `plugin` 里，核心五块不依赖它们；`p
 
 1. 行为与 `spec/plugin/` 的条文和插件向量一致；规范没写到的停下来报告，提出规范文字。
 2. `tests/test_plugin_runtime.py` 覆盖改到的每一条；涉及进程入口、退出码或收尾时限时改 `tests/test_plugin_process.py`。
-3. 黑盒运行器的全部用例通过（`tests/test_plugin_conformance.py`，CI 在 Linux 与 Windows 上都跑）。
+3. 黑盒核对的全部用例通过（`tests/test_plugin_conformance.py`，CI 在 Linux 与 Windows 上都跑）。
 4. 全部门禁通过；文档站 `docs/sdks/python.md` 的「写一个插件」与 README 的模块表同步。

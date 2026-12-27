@@ -22,7 +22,7 @@
 
 </div>
 
-The Python SDK for XiHan Framework, implementing [XiHan Spec](https://github.com/XiHanFun/framework-spec). It includes primitives, manifests, the invocation context, the 11-stage pipeline, operation contracts and the plugin runtime on grpc.aio. Semantics and wire encoding follow the spec, and behavior matches the .NET reference implementation, [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework); where a result would depend on platform internals, ADR-0236 pins it down in the spec. It shares the .NET implementation's conformance vectors; the spec lives in `spec/` as a submodule, the tests replay the vectors, and the black-box runner drives the example plugin through the plugin runtime as a host would.
+The Python SDK for XiHan Framework, implementing [XiHan Spec](https://github.com/XiHanFun/framework-spec). It includes primitives, manifests, the invocation context, the 11-stage pipeline, operation contracts and the plugin runtime on grpc.aio. Semantics and wire encoding follow the spec, and behavior matches the .NET reference implementation, [XiHan.Framework](https://github.com/XiHanFun/XiHan.Framework); where a result would depend on platform internals, ADR-0236 pins it down in the spec. It shares the .NET implementation's conformance vectors; the spec lives in `spec/` as a submodule, the tests replay the vectors, and the black-box check `xihan plugin verify` drives the example plugin through the plugin runtime as a host would.
 
 ## Modules
 
@@ -111,7 +111,7 @@ The documentation site is in Chinese. The notes on the example above (errors and
 
 ## Status
 
-The five core modules and the plugin runtime are usable, and the example plugin `examples/echo` passes every case of the spec's black-box runner. Conformance (RFC-0024): the pinned spec version is the commit of the `spec/` submodule, the claimed profiles are `core` and `plugin`, and there are no gaps. The maturity is Stable: releases are pinned to a formal spec tag; details are on the [Python SDK page](https://framework.docs.xihanfun.com/sdks/python).
+The five core modules and the plugin runtime are usable, and the example plugin `examples/echo` passes every case of the black-box check `xihan plugin verify`. Conformance (RFC-0024): the pinned spec version is the commit of the `spec/` submodule, the claimed profiles are `core` and `plugin`, and there are no gaps. The maturity is Stable: releases are pinned to a formal spec tag; details are on the [Python SDK page](https://framework.docs.xihanfun.com/sdks/python).
 
 ## Ecosystem
 
